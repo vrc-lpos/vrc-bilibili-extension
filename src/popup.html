@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VRC 直链解析</title>
+  <style>
+    :root {
+      --brand: #00AEEC; --brand-soft: #DFF6FD; --accent: #FF6699; --accent-soft: #FFECF1;
+      --bg: #FFFFFF; --bg-soft: #F6F7F8; --bg-hover: #F1F2F3;
+      --text-1: #18191C; --text-2: #61666D; --text-3: #9499A0; --line: #E3E5E7;
+      --success: #2AC864;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --brand-soft: rgba(0, 174, 236, .16); --accent-soft: rgba(255, 102, 153, .16);
+        --bg: #17181A; --bg-soft: #232527; --bg-hover: #2C2E31;
+        --text-1: #E3E5E7; --text-2: #A2A7AE; --text-3: #757A81; --line: #2F3134;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      width: 320px; margin: 0; background: var(--bg); color: var(--text-1);
+      font: 13px/1.5 "PingFang SC", "HarmonyOS_Regular", "Microsoft YaHei", -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      animation: popupIn .18s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    @keyframes popupIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+    header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .logo {
+      width: 34px; height: 34px; border-radius: 50%; overflow: hidden;
+      background: var(--bg-soft); border: 1px solid var(--line); flex: none;
+    }
+    .logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .title { font-size: 14px; font-weight: 600; }
+    .sub { font-size: 11px; color: var(--text-3); }
+    main { padding: 8px 16px 14px; }
+    .group-title { font-size: 11px; color: var(--text-3); margin: 12px 0 6px; font-weight: 500; }
+    .list { background: var(--bg-soft); border-radius: 10px; overflow: hidden; }
+    .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+    .item + .item { border-top: 1px solid var(--line); }
+    .item-text { min-width: 0; }
+    .item-title { font-size: 13px; color: var(--text-1); }
+    .item-desc { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+
+    /* Bilibili-style switch */
+    .switch { position: relative; width: 34px; height: 20px; flex: none; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .switch span { position: absolute; inset: 0; border-radius: 10px; background: var(--line); transition: background .2s; cursor: pointer; }
+    .switch span::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s;
+    }
+    .switch input:checked + span { background: var(--brand); }
+    .switch input:checked + span::after { transform: translateX(14px); }
+    .switch input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+    .seg { display: flex; padding: 3px; gap: 2px; background: var(--bg-soft); border-radius: 8px; }
+    .seg label { flex: 1; text-align: center; }
+    .seg input { display: none; }
+    .seg span {
+      display: block; height: 28px; line-height: 28px; border-radius: 6px; cursor: pointer;
+      font-size: 12px; color: var(--text-2); transition: background .15s, color .15s;
+    }
+    .seg input:checked + span { background: var(--bg); color: var(--brand); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+    .input {
+      width: 100%; height: 34px; padding: 0 10px; font: inherit; font-size: 12px; color: var(--text-1);
+      background: var(--bg-soft); border: 1px solid transparent; border-radius: 8px; outline: none;
+      transition: border-color .15s, background .15s;
+    }
+    .input::placeholder { color: var(--text-3); }
+    .input:focus { border-color: var(--brand); background: var(--bg); }
+    .row-input { display: flex; gap: 6px; }
+    .row-input .input { flex: 1; min-width: 0; }
+    .btn-sync {
+      height: 34px; padding: 0 10px; border: none; border-radius: 8px; cursor: pointer;
+      background: var(--brand-soft); color: var(--brand); font: inherit; font-size: 12px; font-weight: 600; flex: none;
+    }
+    .btn-sync:hover { opacity: .88; }
+    .hint { font-size: 11px; color: var(--text-3); margin-top: 6px; }
+
+    footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px; border-top: 1px solid var(--line); font-size: 11px; color: var(--text-3);
+    }
+    .saved { color: var(--success); opacity: 0; transition: opacity .2s; }
+    .saved.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <img src="../assets/icon-128.png" alt="VRC" />
+    </div>
+    <div>
+      <div class="title">VRC 直链解析</div>
+      <div class="sub">纯本地解析 · 不上传任何数据</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="group-title">通用</div>
+    <div class="list">
+      <div class="item">
+        <div class="item-text">
+          <div class="item-title">显示页面悬浮窗</div>
+          <div class="item-desc">在支持的视频页右下角显示入口</div>
+        </div>
+        <label class="switch"><input id="widgetEnabled" type="checkbox" /><span></span></label>
+      </div>
+      <div class="item">
+        <div class="item-text">
+          <div class="item-title">使用登录状态</div>
+          <div class="item-desc">携带 B 站 Cookie，可获取更高画质</div>
+        </div>
+        <label class="switch"><input id="useCookies" type="checkbox" /><span></span></label>
+      </div>
+    </div>
+
+    <div class="group-title">CDN 节点排序</div>
+    <div class="seg" id="regionPref">
+      <label><input type="radio" name="region" value="auto" /><span>自动测速</span></label>
+      <label><input type="radio" name="region" value="domestic" /><span>国内优先</span></label>
+      <label><input type="radio" name="region" value="international" /><span>海外优先</span></label>
+    </div>
+
+    <div class="group-title">默认 VRChat 世界（可选）</div>
+    <input id="worldInput" class="input" type="text" spellcheck="false" placeholder="wrld_xxxxxxxx 或世界分享链接" />
+    <div class="hint">匿名查询 VRChat 公开接口，标注各 CDN 是否在白名单内。</div>
+  </main>
+
+  <footer>
+    <span>v0.1.0</span>
+    <span class="saved" id="status">✓ 已保存</span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

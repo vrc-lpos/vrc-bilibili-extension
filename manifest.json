@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "VRC Bilibili Resolver",
+  "version": "0.1.0",
+  "description": "纯本地解析 Bilibili 视频直链与 UPOS CDN 节点，支持测速与 VRChat 世界白名单校验，一键复制接入 VRChat 播放器。",
+  "icons": {
+    "16": "assets/icon-16.png",
+    "48": "assets/icon-48.png",
+    "128": "assets/icon-128.png"
+  },
+  "permissions": [
+    "storage",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "https://*.bilibili.com/*",
+    "https://*.bilivideo.com/*",
+    "https://api.vrchat.cloud/*",
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "VRC Bilibili Resolver",
+    "default_icon": {
+      "16": "assets/icon-16.png",
+      "48": "assets/icon-48.png",
+      "128": "assets/icon-128.png"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/icon-128.png",
+        "assets/icon.jpg"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "*://*.douyin.com/*",
+        "*://*.iesdouyin.com/*",
+        "*://*.kuaishou.com/*",
+        "*://*.gifshow.com/*",
+        "*://*.chenzhongtech.com/*"
+      ],
+      "js": [
+        "src/ui/themes.js",
+        "src/ui/styles.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
