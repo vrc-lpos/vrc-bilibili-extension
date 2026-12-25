@@ -1,0 +1,41 @@
+name: Edge Add-ons
+on:
+  push:
+    branches: [main]
+    paths: [manifest.json]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Submit this version to Edge for review (off = check only)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: edge-addons-main
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main' && github.repository == 'vrc-lpos/vrc-bilibili-extension'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate version and build extension
+        id: build
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          find src -name '*.js' -print0 | xargs -0 -n1 node --check
+          python3 -I .github/edge.py build
+      - name: Upload and submit for certification
+        if: steps.build.outputs.new_version == 'true' && (github.event_name == 'push' || inputs.publish)
+        env:
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+        run: python3 -I .github/edge.py publish
+
